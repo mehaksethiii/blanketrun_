@@ -21,6 +21,7 @@ const { withTransaction } = require('../../shared/utils/transaction');
 const { latLng, distanceKm } = require('../../shared/utils/geo');
 const eventBus = require('../../shared/events/eventBus');
 const { deriveCode } = require('./handover');
+const s3 = require('../../lib/s3');
 
 const { EVENTS } = eventBus;
 const WINDOW_DAYS = 3;
@@ -165,8 +166,62 @@ async function create(body, user) {
       if (err.code === 11000) throw new ApiError(409, codes.OFFER_EXISTS, 'You already have an open offer for this requirement');
       throw err;
     });
+
     if (photos.length) {
-      const saved = await OfferPhoto.insertMany(photos.map((p) => ({ ...p, offerId: created._id })), { session });
+      // Build photo documents. For S3-enabled environments we upload the bytes
+      // to S3 first, store only the key in MongoDB, and discard the Buffer from
+      // the document so MongoDB stays lean. For MongoDB-only environments (local
+      // dev without S3_BUCKET set) the Buffer is stored as before.
+      const photoRecords = photos.map((p) => ({
+        offerId: created._id,
+        mime: p.mime,
+        bytes: p.bytes,
+        // Buffer stays in memory for now; replaced by s3Key if upload succeeds.
+        data: p.data,
+        s3Key: null,
+      }));
+
+      if (s3.enabled()) {
+        // Upload all photos in parallel. A failed upload falls back to MongoDB
+        // buffer for that photo — partial S3 coverage is fine.
+        await Promise.all(
+          photoRecords.map(async (rec, i) => {
+            // We need a stable key before the MongoDB document exists; use a
+            // deterministic path: offerId + position index.
+            const tmpKey = s3.offerPhotoKey(String(created._id), `${i}`, rec.mime);
+            const uploadedKey = await s3.upload(tmpKey, photos[i].data, rec.mime);
+            if (uploadedKey) {
+              rec.s3Key = uploadedKey;
+              rec.data = null; // discard buffer; Mongo stores only the key
+            }
+          }),
+        );
+      }
+
+      const saved = await OfferPhoto.insertMany(photoRecords, { session });
+
+      // If we used an index-based tmp key, rename to the real photoId-based key.
+      // This is a background best-effort rename (copy + delete) so we never hold
+      // the transaction open for a network round-trip. Any rename failure leaves
+      // the tmp key accessible under the same pre-signed logic.
+      if (s3.enabled()) {
+        const renames = saved
+          .map((p, i) => ({ saved: p, tmpKey: photoRecords[i].s3Key }))
+          .filter(({ saved: p, tmpKey }) => tmpKey && !tmpKey.includes(String(p._id)));
+        for (const { saved: p, tmpKey } of renames) {
+          const finalKey = s3.offerPhotoKey(String(created._id), String(p._id), p.mime);
+          // Best-effort: upload the same bytes under the final key then delete tmp.
+          s3.upload(finalKey, photos[saved.indexOf(p)].data, p.mime)
+            .then((k) => {
+              if (k) {
+                OfferPhoto.updateOne({ _id: p._id }, { s3Key: finalKey }).catch(() => {});
+                s3.remove(tmpKey);
+              }
+            })
+            .catch(() => {});
+        }
+      }
+
       created.photos = saved.map((p) => p._id);
       await created.save({ session });
     }
@@ -234,8 +289,19 @@ async function getById(id, user) {
 async function getPhoto(id, photoId, user) {
   const { offer } = await loadFor(id, user);
   if (!offer.photos.some((p) => same(p, photoId))) throw new ApiError(404, codes.NOT_FOUND, 'Photo not found');
-  const photo = await OfferPhoto.findById(photoId).select('+data mime').lean();
+  const photo = await OfferPhoto.findById(photoId).select('+data +s3Key +mime').lean();
   if (!photo) throw new ApiError(404, codes.NOT_FOUND, 'Photo not found');
+
+  // S3 path: generate a pre-signed URL and redirect the browser to it.
+  // This keeps the Express process out of the data path for large files.
+  if (photo.s3Key) {
+    const url = await s3.presign(photo.s3Key);
+    if (url) return { redirect: url };
+    // S3 presign failed (misconfigured, key missing) → fall through to MongoDB.
+  }
+
+  // MongoDB fallback for legacy records and when S3 is disabled.
+  if (!photo.data) throw new ApiError(404, codes.NOT_FOUND, 'Photo data not available');
   return { mime: photo.mime, data: photo.data.buffer ? Buffer.from(photo.data.buffer) : photo.data };
 }
 

@@ -42,6 +42,9 @@ const g3 = {
   uploadDocument: async (req, res) => created(res, await records.uploadDocument(req.params.id, req.body, req.user)),
   documentFile: async (req, res) => {
     const f = await records.getDocumentFile(req.params.id, req.params.docId, req.user);
+    // S3 path: redirect to a time-limited pre-signed URL.
+    if (f.redirect) return res.redirect(302, f.redirect);
+    // MongoDB fallback.
     res.set('Cache-Control', 'private, no-store').set('Content-Disposition', `inline; filename="${f.filename.replace(/[^\w.\- ]/g, '_')}"`).type(f.mime).send(f.data);
   },
   deleteDocument: async (req, res) => ok(res, await records.deleteDocument(req.params.id, req.params.docId, req.user)),

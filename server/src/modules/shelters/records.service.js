@@ -15,6 +15,7 @@ const { CATEGORIES } = require('../../shared/utils/constants');
 const { paginate } = require('../../shared/utils/response');
 const { withTransaction } = require('../../shared/utils/transaction');
 const eventBus = require('../../shared/events/eventBus');
+const s3 = require('../../lib/s3');
 
 const { EVENTS } = eventBus;
 const MAX_DOC_BYTES = 2 * 1024 * 1024;
@@ -113,10 +114,38 @@ async function uploadDocument(id, { kind, filename, file }, user) {
     throw new ApiError(409, codes.LIMIT_REACHED, `At most ${MAX_DOCS} documents. Delete an old one first.`);
   }
   const { mime, data } = decodeDoc(file);
-  const doc = await ShelterDocument.create({ shelterId: shelter._id, kind, filename, mime, bytes: data.length, data, uploadedBy: user.id });
+
+  // Build the MongoDB document first (without data/s3Key) to get a stable _id,
+  // then attempt S3 upload and update the record accordingly.
+  const doc = await ShelterDocument.create({
+    shelterId: shelter._id,
+    kind,
+    filename,
+    mime,
+    bytes: data.length,
+    // Store the buffer as fallback; overwritten to null if S3 upload succeeds.
+    data,
+    s3Key: null,
+    uploadedBy: user.id,
+  });
+
+  // Attempt S3 upload after the MongoDB write so we have the real docId for the key.
+  if (s3.enabled()) {
+    const key = s3.shelterDocKey(String(shelter._id), String(doc._id), mime);
+    const uploadedKey = await s3.upload(key, data, mime);
+    if (uploadedKey) {
+      // Clear the binary from MongoDB to keep the document collection lean.
+      await ShelterDocument.updateOne({ _id: doc._id }, { s3Key: uploadedKey, data: null });
+      doc.s3Key = uploadedKey;
+      doc.data = null;
+    }
+    // If upload failed, MongoDB already has the buffer — no data is lost.
+  }
+
   eventBus.emit(EVENTS.DOCUMENT_UPLOADED, { shelterId: String(shelter._id), shelterName: shelter.name, kind });
   const o = doc.toObject();
   delete o.data;
+  delete o.s3Key; // never expose internal keys in API responses
   return o;
 }
 
@@ -127,18 +156,34 @@ async function listDocuments(id, user) {
 
 async function getDocumentFile(id, docId, user) {
   await shelterFor(id, user);
-  const doc = await ShelterDocument.findOne({ _id: docId, shelterId: id }).select('+data mime filename').lean();
+  const doc = await ShelterDocument.findOne({ _id: docId, shelterId: id }).select('+data +s3Key +mime +filename').lean();
   if (!doc) throw new ApiError(404, codes.NOT_FOUND, 'Document not found');
+
+  // S3 path: return a pre-signed URL for the caller to redirect to.
+  if (doc.s3Key) {
+    const url = await s3.presign(doc.s3Key);
+    if (url) return { redirect: url, filename: doc.filename, mime: doc.mime };
+    // Fall through to MongoDB if presign fails.
+  }
+
+  // MongoDB fallback.
+  if (!doc.data) throw new ApiError(404, codes.NOT_FOUND, 'Document data not available');
   return { mime: doc.mime, filename: doc.filename, data: doc.data.buffer ? Buffer.from(doc.data.buffer) : doc.data };
 }
 
 async function deleteDocument(id, docId, user) {
   await shelterFor(id, user, { write: true });
+  // Fetch s3Key before deleting so we can remove the S3 object too.
+  const existing = await ShelterDocument.findOne({ _id: docId, shelterId: id }).select('+s3Key status').lean();
+  if (!existing) throw new ApiError(404, codes.NOT_FOUND, 'Document not found');
+  if (!['PENDING', 'REJECTED'].includes(existing.status)) throw new ApiError(409, codes.CONFLICT, 'An accepted document cannot be deleted');
+
   const res = await ShelterDocument.deleteOne({ _id: docId, shelterId: id, status: { $in: ['PENDING', 'REJECTED'] } });
-  if (res.deletedCount !== 1) {
-    if (await ShelterDocument.exists({ _id: docId, shelterId: id })) throw new ApiError(409, codes.CONFLICT, 'An accepted document cannot be deleted');
-    throw new ApiError(404, codes.NOT_FOUND, 'Document not found');
-  }
+  if (res.deletedCount !== 1) throw new ApiError(409, codes.CONFLICT, 'An accepted document cannot be deleted');
+
+  // Best-effort S3 cleanup after successful MongoDB delete.
+  if (existing.s3Key) await s3.remove(existing.s3Key);
+
   return { deleted: true };
 }
 

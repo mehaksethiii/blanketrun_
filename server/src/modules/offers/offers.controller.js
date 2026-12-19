@@ -15,8 +15,11 @@ module.exports = {
   },
   get: async (req, res) => ok(res, await service.getById(req.params.id, req.user)),
   photo: async (req, res) => {
-    const { mime, data } = await service.getPhoto(req.params.id, req.params.photoId, req.user);
-    res.set('Cache-Control', 'private, max-age=3600').type(mime).send(data);
+    const result = await service.getPhoto(req.params.id, req.params.photoId, req.user);
+    // S3 path: redirect to a time-limited pre-signed URL.
+    if (result.redirect) return res.redirect(302, result.redirect);
+    // MongoDB fallback: stream the buffer directly.
+    res.set('Cache-Control', 'private, max-age=3600').type(result.mime).send(result.data);
   },
   accept: async (req, res) => ok(res, await service.accept(req.params.id, req.body, req.user)),
   reject: async (req, res) => ok(res, await service.reject(req.params.id, req.body, req.user)),

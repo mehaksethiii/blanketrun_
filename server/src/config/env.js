@@ -25,6 +25,13 @@ const schema = z.object({
   COLLECTION_CENTRE_NAME: z.string().default('BlanketRun Collection Centre'),
   COLLECTION_CENTRE_LAT: z.coerce.number().min(-90).max(90).default(28.6139),
   COLLECTION_CENTRE_LNG: z.coerce.number().min(-180).max(180).default(77.209),
+  // ── AWS S3 (optional) ──────────────────────────────────────────────────
+  // When S3_BUCKET is set, offer photos and shelter documents are stored in S3.
+  // When absent, files fall back to MongoDB binary storage (default for local dev).
+  S3_BUCKET: z.string().optional(),
+  S3_REGION: z.string().optional(),
+  // How long (seconds) a pre-signed GET URL is valid. Default 1 hour.
+  S3_URL_TTL_SECONDS: z.coerce.number().int().positive().optional(),
 });
 
 const parsed = schema.safeParse(process.env);
