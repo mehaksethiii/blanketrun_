@@ -8,3 +8,10 @@ process.env.QR_SECRET = 'test-qr-secret-0123456789abcdefghijklmnopq';
 process.env.WEATHER_MODE = 'off';
 process.env.CLIENT_URL = 'http://localhost:5173';
 process.env.SEED_DEFAULT_PASSWORD = 'Seed-test-password-123';
+
+// S3 is disabled in the test suite — the s3.test.js file covers S3 behaviour
+// with mocked AWS clients. All other tests use MongoDB storage so they remain
+// deterministic and require no AWS credentials.
+// Set to empty string (not delete) so dotenv cannot re-inject it from .env.
+process.env.S3_BUCKET = '';
+process.env.S3_REGION = '';
