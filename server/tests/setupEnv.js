@@ -15,3 +15,7 @@ process.env.SEED_DEFAULT_PASSWORD = 'Seed-test-password-123';
 // Set to empty string (not delete) so dotenv cannot re-inject it from .env.
 process.env.S3_BUCKET = '';
 process.env.S3_REGION = '';
+
+// SES is disabled in the test suite — ses.test.js covers it with mocked clients.
+process.env.SES_FROM_EMAIL = '';
+process.env.SES_REGION = '';

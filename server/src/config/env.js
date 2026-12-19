@@ -32,6 +32,11 @@ const schema = z.object({
   S3_REGION: z.string().optional(),
   // How long (seconds) a pre-signed GET URL is valid. Default 1 hour.
   S3_URL_TTL_SECONDS: z.coerce.number().int().positive().optional(),
+  // ── AWS SES (optional) ─────────────────────────────────────────────────
+  // Transactional emails for key donation events.
+  // Must be a SES-verified sender address. Leave blank for local dev.
+  SES_FROM_EMAIL: z.string().email().optional().or(z.literal('')),
+  SES_REGION: z.string().optional(),
 });
 
 const parsed = schema.safeParse(process.env);

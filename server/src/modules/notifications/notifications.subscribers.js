@@ -7,9 +7,42 @@ const eventBus = require('../../shared/events/eventBus');
 const users = require('../users');
 const shelters = require('../shelters');
 const { notify } = require('./notifications.service');
+const ses = require('../../lib/ses');
+const tpl = require('../../lib/emailTemplates');
 
 const { EVENTS } = eventBus;
 const LABEL = { BLANKET: 'blankets', JACKET: 'jackets', SWEATER: 'sweaters', CAP_GLOVES: 'caps & gloves' };
+
+/**
+ * Fetch email addresses for a list of user ids.
+ * Returns a map of { userId -> email }. Missing users are skipped silently.
+ */
+async function emailsFor(userIds) {
+  const ids = [...new Set((userIds || []).filter(Boolean).map(String))];
+  if (!ids.length || !ses.enabled()) return {};
+  const result = {};
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const u = await users.getUserById(id);
+        if (u?.email) result[id] = u.email;
+      } catch { /* skip */ }
+    }),
+  );
+  return result;
+}
+
+/**
+ * Send an email to a single user id.
+ * Never throws — SES errors are caught inside ses.send().
+ */
+async function emailUser(userId, template) {
+  if (!ses.enabled() || !userId) return;
+  try {
+    const u = await users.getUserById(String(userId));
+    if (u?.email) await ses.send({ to: u.email, ...template });
+  } catch { /* skip */ }
+}
 
 async function shelterInfo(shelterId) {
   try {
@@ -132,6 +165,7 @@ function registerSubscribers() {
       message: `${p.shelterName} accepted your ${p.quantity} ${LABEL[p.category]}. Pickup will be arranged within 3 days.`,
       link: '/donor/offers',
     });
+    emailUser(p.donorId, tpl.offerAccepted({ shelterName: p.shelterName, category: p.category, quantity: p.quantity }));
   });
   eventBus.on(EVENTS.OFFER_REJECTED, async (p) => {
     await notify([p.donorId], {
@@ -140,6 +174,7 @@ function registerSubscribers() {
       message: `${p.shelterName} could not accept your ${LABEL[p.category]}: ${p.reason}`,
       link: '/donor/offers',
     });
+    emailUser(p.donorId, tpl.offerRejected({ shelterName: p.shelterName, category: p.category, reason: p.reason }));
   });
   eventBus.on(EVENTS.OFFER_CANCELLED, async (p) => {
     const toDonor = p.by !== 'DONOR';
@@ -158,6 +193,7 @@ function registerSubscribers() {
       message: `${p.shelterName} set ${p.dropOff ? 'the drop-off' : 'the pickup'} for ${when(p.from)} – ${when(p.to)} (${LABEL[p.category]}).`,
       link: '/donor/offers',
     });
+    emailUser(p.donorId, tpl.pickupScheduled({ shelterName: p.shelterName, category: p.category, from: p.from, to: p.to, dropOff: p.dropOff }));
   });
   eventBus.on(EVENTS.OFFER_COLLECTOR_ASSIGNED, async (p) => {
     await notify([p.donorId], {
@@ -166,6 +202,7 @@ function registerSubscribers() {
       message: `${p.collectorName} will collect your ${LABEL[p.category]} for ${p.shelterName}. Open the offer to see your hand-over code.`,
       link: '/donor/offers',
     });
+    emailUser(p.donorId, tpl.collectorAssigned({ shelterName: p.shelterName, category: p.category, collectorName: p.collectorName }));
     if (p.volunteerId) {
       await notify([p.volunteerId], {
         type: EVENTS.OFFER_COLLECTOR_ASSIGNED,
@@ -190,6 +227,7 @@ function registerSubscribers() {
       message: `${p.shelterName} confirmed receiving ${p.receivedQty} of your ${p.quantity} ${LABEL[p.category]}.${p.certificateNo ? ' Your certificate is ready.' : ''}`,
       link: '/donor/offers',
     });
+    emailUser(p.donorId, tpl.offerCompleted({ shelterName: p.shelterName, category: p.category, receivedQty: p.receivedQty, quantity: p.quantity, certificateNo: p.certificateNo }));
   });
   eventBus.on(EVENTS.OFFER_EXTENDED, async (p) => {
     await notify([p.by === 'DONOR' ? p.ngoUserId : p.donorId], {
@@ -206,6 +244,7 @@ function registerSubscribers() {
       message: `The collection window for your ${LABEL[p.category]} to ${p.shelterName} ended. Choose what to do by ${when(p.decisionDueAt)}.`,
       link: '/donor/offers',
     });
+    emailUser(p.donorId, tpl.offerActionRequired({ shelterName: p.shelterName, category: p.category, decisionDueAt: p.decisionDueAt }));
     await notify([p.ngoUserId], {
       type: EVENTS.OFFER_ACTION_REQUIRED,
       title: 'Collection window ended',
@@ -238,10 +277,12 @@ function registerSubscribers() {
   });
   eventBus.on(EVENTS.DOCUMENT_REVIEWED, async (p) => {
     await notify([p.ngoUserId], { type: EVENTS.DOCUMENT_REVIEWED, title: `Document ${p.status.toLowerCase()}`, message: `Your ${p.kind.toLowerCase().replace(/_/g, ' ')} document was ${p.status.toLowerCase()}${p.note ? `: ${p.note}` : ''}.`, link: '/shelter/profile' });
+    emailUser(p.ngoUserId, tpl.documentReviewed({ kind: p.kind, status: p.status, note: p.note }));
   });
   eventBus.on(EVENTS.OFFER_MESSAGE, async (p) => {
     for (const r of p.recipients) {
       await notify([r.userId], { type: EVENTS.OFFER_MESSAGE, title: 'New message', message: `${p.fromLabel} sent a message about a donation offer.`, link: r.link });
+      emailUser(r.userId, tpl.offerMessage({ fromLabel: p.fromLabel }));
     }
   });
 }
