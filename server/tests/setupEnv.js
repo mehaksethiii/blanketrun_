@@ -19,3 +19,9 @@ process.env.S3_REGION = '';
 // SES is disabled in the test suite — ses.test.js covers it with mocked clients.
 process.env.SES_FROM_EMAIL = '';
 process.env.SES_REGION = '';
+
+// SNS alerts disabled in tests.
+process.env.SNS_ALERT_TOPIC_ARN = '';
+
+// Bedrock disabled in tests — bedrock.test.js covers it with mocked clients.
+process.env.BEDROCK_ENABLED = 'false';

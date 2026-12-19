@@ -37,6 +37,16 @@ const schema = z.object({
   // Must be a SES-verified sender address. Leave blank for local dev.
   SES_FROM_EMAIL: z.string().email().optional().or(z.literal('')),
   SES_REGION: z.string().optional(),
+  // ── AWS SNS alerts (optional) ───────────────────────────────────────────
+  // When set, unhandled server errors are published to this SNS topic.
+  SNS_ALERT_TOPIC_ARN: z.string().optional(),
+  SNS_REGION: z.string().optional(),
+  // ── Amazon Bedrock (optional) ───────────────────────────────────────────
+  // Set BEDROCK_ENABLED=true to use Nova Lite for need parsing.
+  // Falls back to rule-based parser automatically on any error.
+  BEDROCK_ENABLED: z.enum(['true', 'false']).default('false'),
+  BEDROCK_MODEL_ID: z.string().optional(),
+  BEDROCK_REGION: z.string().optional(),
 });
 
 const parsed = schema.safeParse(process.env);

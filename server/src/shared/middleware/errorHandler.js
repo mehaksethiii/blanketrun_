@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const ApiError = require('../utils/ApiError');
 const codes = require('../utils/codes');
 const { isTransientConflict } = require('../utils/transaction');
+const logger = require('../../lib/logger');
 
 function notFound(req, res, next) {
   next(new ApiError(404, codes.ROUTE_NOT_FOUND, `Route ${req.method} ${req.originalUrl} not found`));
@@ -31,13 +32,16 @@ function toApiError(err) {
 function errorHandler(err, req, res, next) {
   const known = toApiError(err);
   if (!known) {
-    // Unknown error: log the full error server-side, return a generic message.
-    // eslint-disable-next-line no-console
-    console.error(`[error] ${req.method} ${req.originalUrl}`, err);
+    // Unknown error: structured log + SNS alert, return generic message.
+    logger.error({ msg: 'unhandled_error', method: req.method, url: req.originalUrl, error: err.message, stack: err.stack?.split('\n')[1]?.trim() });
     return res.status(500).json({
       success: false,
       error: { code: codes.INTERNAL_ERROR, message: 'Something went wrong. Please try again.' },
     });
+  }
+  // Log 5xx ApiErrors as warnings so they're visible but don't trigger alerts.
+  if (known.status >= 500) {
+    logger.warn({ msg: 'api_error_5xx', status: known.status, code: known.code, method: req.method, url: req.originalUrl });
   }
   const body = { success: false, error: { code: known.code, message: known.message } };
   if (known.details !== undefined) body.error.details = known.details;

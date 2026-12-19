@@ -1,0 +1,27 @@
+version: 1
+# AWS Amplify build spec for the BlanketRun React frontend.
+#
+# IMPORTANT: Do not connect this to Amplify without first:
+#   1. Deploying the Express backend (EC2 / ECS / App Runner).
+#   2. Setting VITE_API_URL in Amplify environment variables to the backend URL.
+#   3. Ensuring the backend CORS CLIENT_URL matches the Amplify app URL.
+#
+# Environment variables to configure in Amplify Console → App settings → Environment variables:
+#   VITE_API_URL   = https://api.yourdomain.com  (Express backend URL, no trailing slash)
+#
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - cd client
+        - npm ci
+    build:
+      commands:
+        - npm run build
+  artifacts:
+    baseDirectory: client/dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - client/node_modules/**/*
