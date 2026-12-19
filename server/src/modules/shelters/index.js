@@ -10,7 +10,7 @@ module.exports = {
   router,
   /** (shelterId) => shelter doc | throws 404 */
   getShelterById: service.getById,
-  /** ({ verifiedOnly, ids }) => lean shelters with location, peopleServed, lastDeliveryAt */
+  /** ({ verifiedOnly, excludeDeclined, ids }) => lean shelters with location, peopleServed, lastDeliveryAt */
   listShelters: service.listShelters,
   /** (shelterId, category, quantity, { session }) => currentStock += qty, lastDeliveryAt = now */
   recordShelterDelivery: service.recordShelterDelivery,

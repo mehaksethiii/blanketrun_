@@ -9,6 +9,9 @@ process.env.WEATHER_MODE = 'off';
 process.env.CLIENT_URL = 'http://localhost:5173';
 process.env.SEED_DEFAULT_PASSWORD = 'Seed-test-password-123';
 
+// Most suites check the strict rule; offers-open.test.js overrides this to 'false' (the current default).
+process.env.NGO_VERIFICATION_REQUIRED = 'true';
+
 // S3 is disabled in the test suite — the s3.test.js file covers S3 behaviour
 // with mocked AWS clients. All other tests use MongoDB storage so they remain
 // deterministic and require no AWS credentials.

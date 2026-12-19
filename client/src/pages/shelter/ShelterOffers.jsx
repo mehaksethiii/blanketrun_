@@ -16,6 +16,7 @@ import { offersApi } from '../../api/offers';
 import useAsync from '../../lib/useAsync';
 import { CATEGORY_LABEL, OFFER_CANCELLABLE_STATUS } from '../../lib/constants';
 import useMyShelter from './useMyShelter';
+import useDiscoverSettings, { visibilityText } from '../../lib/useDiscoverSettings';
 
 const TABS = [
   { key: 'pending', label: 'New offers', status: 'PENDING' },
@@ -57,6 +58,7 @@ function AcceptModal({ offer, onClose, onDone }) {
 export default function ShelterOffers() {
   const toast = useToast();
   const { data: shelter, loading: shelterLoading } = useMyShelter();
+  const settings = useDiscoverSettings();
   const [tab, setTab] = useState('pending');
   const [page, setPage] = useState(1);
   const [accepting, setAccepting] = useState(null);
@@ -97,7 +99,7 @@ export default function ShelterOffers() {
   return (
     <div className="space-y-6">
       <PageHeader title="Donation offers" subtitle="Donors offering items directly against your requirements." />
-      {!shelter.verified && <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">Donors can find you and send offers only after an admin verifies your organisation.</p>}
+      {visibilityText(shelter, settings) && <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">{visibilityText(shelter, settings)}</p>}
       <OfferTabs tabs={TABS} value={tab} onChange={(k) => { setTab(k); setPage(1); }} />
       {error ? (
         <Card><ErrorState error={error} onRetry={reload} /></Card>

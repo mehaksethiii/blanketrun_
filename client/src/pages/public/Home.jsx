@@ -1,15 +1,15 @@
 // Owner: M2. Live impact numbers come from /api/public/impact.
 import { Link } from 'react-router-dom';
 import ImpactNumbers, { useImpact } from '../../components/ImpactNumbers';
-import { ArrowRight, BadgeCheck, Boxes, ClipboardList, HeartHandshake, QrCode, Scale, ShieldCheck, Eye, ThermometerSnowflake } from 'lucide-react';
+import { ArrowRight, Award, Boxes, CalendarClock, ClipboardList, HeartHandshake, KeyRound, MapPin, Scale, Eye, ThermometerSnowflake } from 'lucide-react';
 
 const STEPS = [
-  { icon: HeartHandshake, title: 'Donate', text: 'Donors list blankets, jackets and warm wear.' },
-  { icon: BadgeCheck, title: 'Verify', text: 'The collection centre checks items and updates inventory.' },
-  { icon: ClipboardList, title: 'Shelters ask', text: 'Shelters post real needs, even as a simple message.' },
-  { icon: Scale, title: 'Fair allocation', text: 'A transparent score ranks need. An admin approves.' },
-  { icon: QrCode, title: 'Verified pickup', text: 'Volunteers scan a signed QR at pickup.' },
-  { icon: ShieldCheck, title: 'Confirmed delivery', text: 'The shelter’s one-time code confirms arrival.' },
+  { icon: ClipboardList, title: 'NGOs post needs', text: 'An NGO lists exactly what it needs: 100 jackets, 50 blankets, sizes and condition.' },
+  { icon: MapPin, title: 'Find an NGO nearby', text: 'Donors see NGOs near them or in their city, with their open needs, ratings and record.' },
+  { icon: HeartHandshake, title: 'Offer items', text: 'Send photos, quantity and condition against one need. The NGO accepts or declines.' },
+  { icon: CalendarClock, title: 'Pickup', text: 'Agree a time in the app chat. The NGO sends a volunteer or its own staff to collect.' },
+  { icon: KeyRound, title: 'Code at hand-over', text: 'You share a one-time code only after handing the items over.' },
+  { icon: Award, title: 'Certificate', text: 'The NGO confirms what arrived and you get a certificate anyone can check.' },
 ];
 
 const PILLARS = [
@@ -31,8 +31,8 @@ export default function Home() {
               Winter donations that reach the shelters that need them most.
             </h1>
             <p className="mt-5 max-w-xl text-lg text-ice-200/90">
-              BlanketRun tracks every blanket from donor to shelter: verified stock, need-based allocation,
-              QR-verified pickup and delivery confirmed by the shelter itself.
+              Find an NGO near you, offer what it actually needs, and follow it to a code-verified hand-over
+              and a certificate once the NGO confirms what arrived.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/register?role=DONOR" className="inline-flex items-center gap-2 rounded-lg bg-ember-500 px-5 py-3 font-medium text-white hover:bg-ember-600">
@@ -51,7 +51,7 @@ export default function Home() {
             <ul className="mt-4 space-y-3 text-ice-100">
               <li>• Donations are scattered and not tracked.</li>
               <li>• Shelters’ real needs are unknown, so some get too much and others nothing.</li>
-              <li>• The same stock gets promised to two places.</li>
+              <li>• Pickups get missed and nobody records what actually arrived.</li>
               <li>• Donors never learn where their items went.</li>
             </ul>
           </div>

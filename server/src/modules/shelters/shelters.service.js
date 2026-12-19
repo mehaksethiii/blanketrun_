@@ -114,9 +114,11 @@ async function reject(id, { reason }, actorId) {
 // ---- integration functions ----
 
 /** Lean shelters for allocation/maps. ids optional. */
-function listShelters({ verifiedOnly = false, ids } = {}) {
+function listShelters({ verifiedOnly = false, excludeDeclined = false, ids } = {}) {
   const filter = {};
   if (verifiedOnly) filter.verified = true;
+  // An NGO whose verification an admin declined (and that is not verified since).
+  if (excludeDeclined) filter.$or = [{ verified: true }, { verificationRejectedReason: { $in: [null, ''] } }];
   if (ids) filter._id = { $in: ids };
   return Shelter.find(filter).select('name address location peopleServed lastDeliveryAt urgency verified verifiedAt verificationScope currentStock adminUserId city description donationAvailability availabilityNote').lean();
 }

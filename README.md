@@ -81,6 +81,7 @@ Generate secrets with `node -e "console.log(require('crypto').randomBytes(48).to
 | `COLLECTION_CENTRE_NAME` / `_LAT` / `_LNG` | | New Delhi | Map marker and pickup point |
 | `TRACKING_STALE_SECONDS` | | `90` | A shared location older than this shows as "last seen", not live |
 | `OFFER_SWEEP_SECONDS` | | `300` | How often missed direct-offer collection windows are checked (0 = off) |
+| `NGO_VERIFICATION_REQUIRED` | | `false` | `false`: donors find and offer to NGOs without waiting for an admin (unverified ones are labelled, admin-declined ones hidden). `true`: verified NGOs only |
 | `ANALYTICS_TZ` | | `Asia/Kolkata` | Time zone for analytics days |
 
 The API refuses to start if a required variable is missing or invalid.

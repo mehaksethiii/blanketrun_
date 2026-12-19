@@ -34,6 +34,7 @@ export const offersApi = {
 };
 
 export const discoverApi = {
+  settings: () => request({ method: 'GET', url: '/discover/settings' }).then((r) => r.data),
   cities: () => request({ method: 'GET', url: '/discover/cities' }).then((r) => r.data),
   ngos: (params) => request({ method: 'GET', url: '/discover/ngos', params }),
   ngo: (id, origin) => request({ method: 'GET', url: `/discover/ngos/${id}`, params: origin || undefined }).then((r) => r.data),

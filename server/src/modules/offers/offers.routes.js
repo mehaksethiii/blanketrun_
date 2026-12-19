@@ -46,6 +46,7 @@ router.post('/:id/cancel', requireRole('DONOR', 'SHELTER', 'ADMIN'), validate({ 
 // /api/discover
 const discoverRouter = express.Router();
 discoverRouter.use(auth);
+discoverRouter.get('/settings', asyncHandler(c.discoverSettings));
 discoverRouter.get('/cities', asyncHandler(c.cities));
 discoverRouter.get('/ngos', validate({ query: v.discoverQuery }), asyncHandler(c.ngos));
 discoverRouter.get('/ngos/:id', id, asyncHandler(c.ngo));

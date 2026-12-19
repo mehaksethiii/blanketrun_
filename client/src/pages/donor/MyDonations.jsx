@@ -24,7 +24,7 @@ export default function MyDonations() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="My donations" subtitle="Tap a donation to see where it went." action={<Link to="/donor/donate"><Button icon={HeartHandshake}>New donation</Button></Link>} />
+      <PageHeader title="Past donations" subtitle="Warehouse donations made earlier. Tap one to see where it went. New donations go straight to an NGO." action={<Link to="/donor/ngos"><Button icon={HeartHandshake}>Donate to an NGO</Button></Link>} />
       <Card bodyClassName="p-0">
         {error ? (
           <ErrorState error={error} onRetry={reload} />

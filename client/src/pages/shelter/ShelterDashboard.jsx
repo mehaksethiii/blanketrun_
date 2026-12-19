@@ -10,9 +10,11 @@ import useAsync from '../../lib/useAsync';
 import { CATEGORIES, CATEGORY_LABEL, fmtDate } from '../../lib/constants';
 import useMyShelter from './useMyShelter';
 import LiveTrackingPanel from '../../components/tracking/LiveTrackingPanel';
+import useDiscoverSettings, { visibilityText } from '../../lib/useDiscoverSettings';
 
 export default function ShelterDashboard() {
   const { data: shelter, loading, error, reload } = useMyShelter();
+  const settings = useDiscoverSettings();
   const needs = useAsync(() => (shelter ? needsApi.list({ status: 'ACTIVE', limit: 50 }) : Promise.resolve(null)), [shelter?._id]);
   const incoming = useAsync(() => (shelter ? bundlesApi.list({ status: 'RESERVED,ASSIGNED,PICKED_UP', limit: 50 }) : Promise.resolve(null)), [shelter?._id]);
 
@@ -49,7 +51,7 @@ export default function ShelterDashboard() {
       <PageHeader title={shelter.name} subtitle={shelter.address} action={<Link to="/shelter/needs"><Button icon={ClipboardList}>Update needs</Button></Link>} />
       <div className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm ${shelter.verified ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
         {shelter.verified ? <ShieldCheck className="h-5 w-5" aria-hidden /> : <ShieldAlert className="h-5 w-5" aria-hidden />}
-        {shelter.verified ? 'Verified shelter: your needs are part of allocation.' : 'Pending admin verification. You can post needs now; they count once you are verified.'}
+        {shelter.verified ? 'Verified shelter: donors see your badge and your needs are part of allocation.' : visibilityText(shelter, settings) || 'Checking your visibility to donors…'}
       </div>
       {arriving > 0 && (
         <Link to="/shelter/bundles" className="flex items-center gap-3 rounded-lg bg-ember-50 px-4 py-3 text-sm font-medium text-ember-700 hover:bg-ember-100">

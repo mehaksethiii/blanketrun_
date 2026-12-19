@@ -126,8 +126,9 @@ A donor gives straight to one verified NGO/shelter against one of its requiremen
 
 | | Method | Path | Auth | Body / notes |
 |---|---|---|---|---|
-| ✅ | GET | `/discover/cities` | any role | cities of verified shelters |
-| ✅ | GET | `/discover/ngos` | any role | `?lat=&lng=&radiusKm=5\|10\|25\|50` or `?city=`, plus `category?, condition?`. Verified only. Ranking: matches your item → accepting → has open requirements → urgency → distance. `meta: { total, outsideScope }` |
+| ✅ | GET | `/discover/settings` | any role | `{ ngoVerificationRequired }` (env `NGO_VERIFICATION_REQUIRED`) |
+| ✅ | GET | `/discover/cities` | any role | cities of discoverable shelters |
+| ✅ | GET | `/discover/ngos` | any role | `?lat=&lng=&radiusKm=5\|10\|25\|50` or `?city=`, plus `category?, condition?`. Discoverable = verified, or (when `NGO_VERIFICATION_REQUIRED=false`, the default) not declined by an admin; each card has `verified`. Offers follow the same rule. Ranking: matches your item → accepting → has open requirements → urgency → distance. `meta: { total, outsideScope }` |
 | ✅ | GET | `/discover/ngos/:id` | any role | public profile: description, verification scope, requirements (`received, onTheWay, remaining, openForOffers`…), `record` counted by the platform (completed direct donations, items) |
 | ✅ | POST | `/offers` | DONOR | `{ shelterId, needRequestId, quantity, condition, description?, photos?: [dataURL ≤ 800 KB, JPEG/PNG/WebP, max 3], dropOff?, pickupArea, pickupAddress, pickupLocation, shareAddressConsent: true, preferredSlots?: [{ from, to }] (max 3) }`. Pickup fields are required unless `dropOff` (only if the requirement allows it). 409 `NGO_NOT_ACCEPTING`, `REQUIREMENT_CLOSED`, `OFFER_EXISTS` (one open offer per requirement); 400 `CONDITION_NOT_ACCEPTED`, `PHOTO_INVALID` (magic bytes checked). Below the minimum or beyond the pickup distance is **flagged**, not blocked. Route has its own 3 MB JSON limit |
 | ✅ | GET | `/offers` | DONOR: own · SHELTER: to its shelter · ADMIN: all | `?status=A,B&page=&limit=` |

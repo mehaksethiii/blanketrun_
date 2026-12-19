@@ -7,10 +7,9 @@ import {
 export const NAV = {
   DONOR: [
     { to: '/donor', label: 'Dashboard', icon: LayoutDashboard, end: true },
-    { to: '/donor/donate', label: 'Donate', icon: HeartHandshake },
-    { to: '/donor/donations', label: 'My donations', icon: ListChecks },
-    { to: '/donor/ngos', label: 'Find NGOs', icon: Search },
+    { to: '/donor/ngos', label: 'Donate (find NGOs)', icon: Search },
     { to: '/donor/offers', label: 'My offers', icon: HandHeart },
+    { to: '/donor/donations', label: 'Past donations', icon: ListChecks },
   ],
   SHELTER: [
     { to: '/shelter', label: 'Dashboard', icon: LayoutDashboard, end: true },

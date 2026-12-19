@@ -67,8 +67,21 @@ export default function OfferCard({ offer, viewer, actions }) {
         </div>
       )}
 
-      {viewer === 'VOLUNTEER' && offer.shelterId?.address && (
-        <p className="mt-2 text-xs text-slate-600">Take to: <strong>{shelter.name}</strong>, {shelter.address}</p>
+      {viewer === 'VOLUNTEER' && (
+        <dl className="mt-3 grid gap-2 rounded-lg bg-slate-50 p-3 text-sm sm:grid-cols-2">
+          {offer.status === 'COLLECTOR_ASSIGNED' && (
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wider text-slate-400">Pick up from (donor)</dt>
+              <dd className="mt-0.5 text-navy-900">{offer.pickupAddress || offer.pickupArea || 'Address not shared'}</dd>
+            </div>
+          )}
+          {shelter.address && (
+            <div>
+              <dt className="text-xs font-semibold uppercase tracking-wider text-slate-400">Deliver to (NGO)</dt>
+              <dd className="mt-0.5 text-navy-900"><strong>{shelter.name}</strong>, {shelter.address}</dd>
+            </div>
+          )}
+        </dl>
       )}
       {viewer === 'SHELTER' && (offer.flags?.belowMinimum || offer.flags?.outsideRadius) && (
         <div className="mt-2 flex flex-wrap gap-2">

@@ -11,6 +11,7 @@ import { sheltersApi } from '../../api/shelters';
 import { AVAILABILITY_OPTIONS, CATEGORIES, CATEGORY_LABEL, ORGANIZATION_TYPE_OPTIONS, URGENCY_OPTIONS, fieldErrors } from '../../lib/constants';
 import useMyShelter from './useMyShelter';
 import ShelterDocuments from './ShelterDocuments';
+import useDiscoverSettings, { visibilityText } from '../../lib/useDiscoverSettings';
 
 const emptyOrg = { registrationNumber: '', organizationType: '', representativeName: '', contactEmail: '' };
 const empty = {
@@ -24,6 +25,7 @@ export default function ShelterProfile() {
   const toast = useToast();
   const navigate = useNavigate();
   const { data: shelter, loading, error, reload } = useMyShelter();
+  const settings = useDiscoverSettings();
   const [form, setForm] = useState(empty);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
@@ -83,7 +85,7 @@ export default function ShelterProfile() {
       } else {
         await sheltersApi.create(body);
         await refreshUser();
-        toast.success('Shelter created. An admin will verify it shortly.');
+        toast.success(settings && !settings.ngoVerificationRequired ? 'Shelter created. Donors can find you now; upload documents to get the Verified badge.' : 'Shelter created. An admin will verify it shortly.');
         navigate('/shelter');
       }
     } catch (err) {
@@ -106,9 +108,7 @@ export default function ShelterProfile() {
           {shelter.verified ? <ShieldCheck className="h-5 w-5" aria-hidden /> : <ShieldAlert className="h-5 w-5" aria-hidden />}
           {shelter.verified
             ? 'Verified. Your needs are included in allocation and donors can find you.'
-            : shelter.verificationRejectedReason
-              ? `Verification was declined: ${shelter.verificationRejectedReason}. Update your details and an admin will review again.`
-              : 'Waiting for admin verification. Your needs will be included once verified.'}
+            : visibilityText(shelter, settings) || 'Checking your visibility to donors…'}
         </div>
       )}
       <form onSubmit={onSubmit} noValidate className="space-y-6">

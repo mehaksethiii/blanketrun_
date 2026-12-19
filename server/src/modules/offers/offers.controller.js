@@ -55,6 +55,7 @@ module.exports = {
     ok(res, await trust.insights(shelterId));
   },
   cities: async (req, res) => ok(res, await discovery.cities()),
+  discoverSettings: async (req, res) => ok(res, discovery.settings()),
   ngos: async (req, res) => {
     const { items, meta } = await discovery.ngos(req.query);
     ok(res, items, meta);

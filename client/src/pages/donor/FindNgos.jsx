@@ -1,4 +1,4 @@
-// Donor: find verified NGOs/shelters near you (browser location) or by city,
+// Donor: find NGOs/shelters near you (browser location) or by city,
 // and see which of their requirements are open for direct offers.
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -43,7 +43,11 @@ function NgoCard({ ngo, origin, filtered }) {
           {ngo.rating?.count > 0 && <div className="mt-1"><Stars value={ngo.rating.average} count={ngo.rating.count} size="h-3.5 w-3.5" /></div>}
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <Badge tone="success"><ShieldCheck className="mr-1 h-3 w-3" aria-hidden />Verified</Badge>
+          {ngo.verified ? (
+            <Badge tone="success"><ShieldCheck className="mr-1 h-3 w-3" aria-hidden />Verified</Badge>
+          ) : (
+            <Badge tone="neutral">Not verified yet</Badge>
+          )}
           <Badge status={ngo.donationAvailability}>{AVAILABILITY_LABEL[ngo.donationAvailability]}</Badge>
         </div>
       </div>
@@ -128,7 +132,7 @@ export default function FindNgos() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Find NGOs near you" subtitle="Give directly to a verified NGO or shelter against what it actually needs." />
+      <PageHeader title="Find NGOs near you" subtitle="Give directly to an NGO or shelter against what it actually needs. The NGO accepts your offer and arranges pickup." />
 
       <Card>
         <div className="space-y-4">
@@ -167,11 +171,11 @@ export default function FindNgos() {
           <div className="space-y-3">
             <p className="flex items-center gap-2 text-sm text-slate-600">
               {loading ? <Spinner /> : <Search className="h-4 w-4" aria-hidden />}
-              {loading ? 'Searching…' : `${items.length} verified NGO${items.length === 1 ? '' : 's'} found`}
+              {loading ? 'Searching…' : `${items.length} NGO${items.length === 1 ? '' : 's'} found`}
               {!loading && data?.meta?.outsideScope > 0 && mode === 'near' && <span className="text-slate-400">({data.meta.outsideScope} more outside {radiusKm} km)</span>}
             </p>
             {!loading && items.length === 0 ? (
-              <Card><EmptyState icon={Building2} title="No verified NGOs here yet" message={mode === 'near' ? 'Try a larger distance or search by city.' : 'Try another city.'} /></Card>
+              <Card><EmptyState icon={Building2} title="No NGOs here yet" message={mode === 'near' ? 'Try a larger distance or search by city.' : 'Try another city.'} /></Card>
             ) : (
               <ul className="space-y-3">{items.map((n) => <NgoCard key={n.id} ngo={n} origin={mode === 'near' ? origin : null} filtered={Boolean(category || condition)} />)}</ul>
             )}

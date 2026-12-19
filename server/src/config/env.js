@@ -20,6 +20,9 @@ const schema = z.object({
   TRACKING_STALE_SECONDS: z.coerce.number().int().min(20).max(3600).default(90),
   // How often the API checks direct-offer collection windows (0 = never; tests call the sweep directly).
   OFFER_SWEEP_SECONDS: z.coerce.number().int().min(0).max(86400).default(300),
+  // true: donors only see and offer to NGOs an admin verified. false (default for now):
+  // every NGO that registered is listed, unverified ones clearly marked; admin-declined NGOs stay hidden.
+  NGO_VERIFICATION_REQUIRED: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   ANALYTICS_TZ: z.string().min(1).default('Asia/Kolkata'),
   SEED_DEFAULT_PASSWORD: z.string().optional(),
   COLLECTION_CENTRE_NAME: z.string().default('BlanketRun Collection Centre'),

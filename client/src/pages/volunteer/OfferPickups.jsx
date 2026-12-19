@@ -1,6 +1,6 @@
 // Volunteer: pickups an NGO assigned to you from a donor's home (direct offers).
 import { useState } from 'react';
-import { ExternalLink, KeyRound, MessageSquare, PackageOpen } from 'lucide-react';
+import { KeyRound, MessageSquare, PackageOpen } from 'lucide-react';
 import { PageHeader } from '../../components/PlannedPage';
 import ErrorState from '../../components/ErrorState';
 import OfferCard from '../../components/offers/OfferCard';
@@ -25,10 +25,8 @@ export default function OfferPickups() {
 
   const actionsFor = (o) => {
     if (o.status !== 'COLLECTOR_ASSIGNED') return null;
-    const p = o.pickupPoint;
     return (
       <>
-        {p && <a href={`https://www.openstreetmap.org/directions?to=${p.lat}%2C${p.lng}`} target="_blank" rel="noreferrer"><Button size="sm" variant="ghost" icon={ExternalLink}>Directions</Button></a>}
         <Button size="sm" variant="ghost" icon={MessageSquare} onClick={() => setDialog({ kind: 'chat', offer: o })}>Messages</Button>
         <Button size="sm" icon={KeyRound} onClick={() => setDialog({ kind: 'code', offer: o })}>Enter donor's code</Button>
       </>

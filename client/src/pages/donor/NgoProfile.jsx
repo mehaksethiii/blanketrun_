@@ -1,4 +1,4 @@
-// Donor: public profile of one verified NGO/shelter with its requirements.
+// Donor: public profile of one NGO/shelter with its requirements.
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CalendarClock, ClipboardList, HandHeart, Info, MapPin, ShieldCheck, Truck } from 'lucide-react';
 import { PageHeader } from '../../components/PlannedPage';
@@ -84,8 +84,14 @@ export default function NgoProfile() {
           <p className="mt-3 text-sm text-slate-600">Serves about <strong>{ngo.peopleServed}</strong> people.</p>
         </Card>
         <Card title="Verification">
-          <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700"><ShieldCheck className="h-4 w-4" aria-hidden />Verified{ngo.verifiedAt ? ` on ${fmtDate(ngo.verifiedAt)}` : ''}</p>
-          {ngo.verificationScope && <p className="mt-2 text-xs text-slate-500">{ngo.verificationScope}</p>}
+          {ngo.verified ? (
+            <>
+              <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700"><ShieldCheck className="h-4 w-4" aria-hidden />Verified{ngo.verifiedAt ? ` on ${fmtDate(ngo.verifiedAt)}` : ''}</p>
+              {ngo.verificationScope && <p className="mt-2 text-xs text-slate-500">{ngo.verificationScope}</p>}
+            </>
+          ) : (
+            <p className="text-sm text-slate-600">Not verified yet. A BlanketRun admin has not reviewed this organisation's documents. Check its record and reviews before you give.</p>
+          )}
         </Card>
       </div>
       <Card title="Record on BlanketRun" subtitle="Counted by the platform from completed handovers, not reported by the NGO.">

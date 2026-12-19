@@ -13,7 +13,6 @@ import NotFound from './pages/public/NotFound';
 import Profile from './pages/shared/Profile';
 
 import DonorDashboard from './pages/donor/DonorDashboard';
-import NewDonation from './pages/donor/NewDonation';
 import MyDonations from './pages/donor/MyDonations';
 import DonationTimeline from './pages/donor/DonationTimeline';
 import FindNgos from './pages/donor/FindNgos';
@@ -70,7 +69,8 @@ export default function App() {
       <Route path="donor" element={<ProtectedRoute roles={['DONOR']} />}>
         <Route element={<DashboardLayout />}>
           <Route index element={<DonorDashboard />} />
-          <Route path="donate" element={<NewDonation />} />
+          {/* Donations now go straight to an NGO (no admin step); the old warehouse form is retired. */}
+          <Route path="donate" element={<Navigate to="/donor/ngos" replace />} />
           <Route path="donations" element={<MyDonations />} />
           <Route path="donations/:id" element={<DonationTimeline />} />
           <Route path="ngos" element={<FindNgos />} />
