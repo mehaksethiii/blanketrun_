@@ -28,6 +28,28 @@ const schema = z.object({
   COLLECTION_CENTRE_NAME: z.string().default('BlanketRun Collection Centre'),
   COLLECTION_CENTRE_LAT: z.coerce.number().min(-90).max(90).default(28.6139),
   COLLECTION_CENTRE_LNG: z.coerce.number().min(-180).max(180).default(77.209),
+  // ── AWS S3 (optional) ──────────────────────────────────────────────────
+  // When S3_BUCKET is set, offer photos and shelter documents are stored in S3.
+  // When absent, files fall back to MongoDB binary storage (default for local dev).
+  S3_BUCKET: z.string().optional(),
+  S3_REGION: z.string().optional(),
+  // How long (seconds) a pre-signed GET URL is valid. Default 1 hour.
+  S3_URL_TTL_SECONDS: z.coerce.number().int().positive().optional(),
+  // ── AWS SES (optional) ─────────────────────────────────────────────────
+  // Transactional emails for key donation events.
+  // Must be a SES-verified sender address. Leave blank for local dev.
+  SES_FROM_EMAIL: z.string().email().optional().or(z.literal('')),
+  SES_REGION: z.string().optional(),
+  // ── AWS SNS alerts (optional) ───────────────────────────────────────────
+  // When set, unhandled server errors are published to this SNS topic.
+  SNS_ALERT_TOPIC_ARN: z.string().optional(),
+  SNS_REGION: z.string().optional(),
+  // ── Amazon Bedrock (optional) ───────────────────────────────────────────
+  // Set BEDROCK_ENABLED=true to use Nova Lite for need parsing.
+  // Falls back to rule-based parser automatically on any error.
+  BEDROCK_ENABLED: z.enum(['true', 'false']).default('false'),
+  BEDROCK_MODEL_ID: z.string().optional(),
+  BEDROCK_REGION: z.string().optional(),
 });
 
 const parsed = schema.safeParse(process.env);

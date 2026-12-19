@@ -6,7 +6,24 @@ const codes = require('../../shared/utils/codes');
 const { NEED_ACTIVE_STATUS, CONDITIONS } = require('../../shared/utils/constants');
 const { paginate } = require('../../shared/utils/response');
 const eventBus = require('../../shared/events/eventBus');
-const { parseNeedMessage } = require('./parser');
+const { parseNeedMessage: ruleBasedParse } = require('./parser');
+const bedrock = require('../../lib/bedrock');
+
+/**
+ * parseNeedMessage — Bedrock Nova first, rule-based fallback.
+ * The shelter always reviews the draft before saving, so AI errors are safe.
+ */
+async function parseNeedMessage(text) {
+  if (bedrock.enabled()) {
+    const aiResult = await bedrock.parseWithBedrock(text);
+    // Use AI result only when confidence is acceptable and items were found.
+    if (aiResult && aiResult.items.length > 0 && aiResult.confidence >= 0.6) {
+      return aiResult;
+    }
+  }
+  // Rule-based fallback (synchronous, deterministic).
+  return { ...ruleBasedParse(text), source: 'rules' };
+}
 
 const OFFER_SETTING_KEYS = ['acceptingOffers', 'acceptedConditions', 'deadline', 'unit', 'minOfferQty', 'maxPickupKm', 'dropOffAllowed'];
 

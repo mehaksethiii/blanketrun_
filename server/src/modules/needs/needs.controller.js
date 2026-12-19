@@ -16,7 +16,7 @@ async function list(req, res) {
 }
 
 async function parse(req, res) {
-  ok(res, service.parseNeedMessage(req.body.text));
+  ok(res, await service.parseNeedMessage(req.body.text));
 }
 
 module.exports = { create, update, list, parse };

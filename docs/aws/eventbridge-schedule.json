@@ -1,0 +1,25 @@
+{
+  "_comment": "EventBridge Scheduler configuration for the BlanketRun offer sweep Lambda.",
+  "_setup": [
+    "1. Create Lambda function 'blanketrun-sweep' from server/src/lambda/sweepHandler.js",
+    "   Runtime: nodejs20.x, Handler: src/lambda/sweepHandler.handler",
+    "   Environment variables: MONGO_URI, NODE_ENV=production, OFFER_SWEEP_SECONDS=0",
+    "   (Set OFFER_SWEEP_SECONDS=0 to disable the in-process setInterval on the Lambda)",
+    "2. Attach execution role with: AWSLambdaBasicExecutionRole + SecretsManagerReadWrite (for MONGO_URI)",
+    "3. Create the schedule below in EventBridge Scheduler",
+    "4. Set LAMBDA_TASK_ROOT on the Express server to disable its setInterval when Lambda takes over"
+  ],
+  "ScheduleName": "blanketrun-offer-sweep",
+  "ScheduleExpression": "rate(5 minutes)",
+  "ScheduleExpressionTimezone": "UTC",
+  "FlexibleTimeWindow": { "Mode": "FLEXIBLE", "MaximumWindowInMinutes": 2 },
+  "Target": {
+    "Arn": "arn:aws:lambda:us-east-1:802017781073:function:blanketrun-sweep",
+    "RoleArn": "arn:aws:iam::802017781073:role/blanketrun-scheduler-role",
+    "RetryPolicy": {
+      "MaximumRetryAttempts": 2,
+      "MaximumEventAgeInSeconds": 300
+    }
+  },
+  "State": "ENABLED"
+}
